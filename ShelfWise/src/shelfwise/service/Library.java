@@ -38,42 +38,39 @@ public class Library {
     }
 
     public synchronized void addRequest(LibraryRequest request) {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     public synchronized List<LibraryRequest> listPendingRequests() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return null;
     }
 
     public synchronized int pendingCount() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return 0;
     }
 
     public synchronized void replacePendingRequests(List<LibraryRequest> requests) {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     public boolean processNextRequest() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return false;
     }
 
     private IDesk findDeskFor(LibraryRequest request) {
-        throw new UnsupportedOperationException("TODO: implement");
+        return null;
     }
 
     public void orderCopies(Book book, int quantity) throws InsufficientBudgetException {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     public int getProcessedCount() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return 0;
     }
 
     public int getFailedCount() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return 0;
     }
 
     public String buildStatisticsReport() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return null;
     }
 }

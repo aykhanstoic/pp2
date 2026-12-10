@@ -17,42 +17,36 @@ public class InventoryManager {
     }
 
     public boolean hasCopies(Map<Book, Integer> needed) {
-        throw new UnsupportedOperationException("TODO: implement");
+        return false;
     }
 
     public void removeCopies(Map<Book, Integer> needed) {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     public void addCopies(Book book, int quantity) {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     public void orderCopies(Book book, int quantity) throws InsufficientBudgetException {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     public void addIncome(BigDecimal amount) {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     public BigDecimal getBudget() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return null;
     }
 
     public Map<Book, Integer> getInventorySnapshot() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return null;
     }
 
     public int getCopiesOf(Book book) {
-        throw new UnsupportedOperationException("TODO: implement");
+        return 0;
     }
 
     public void setCopies(Book book, int quantity) {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     public void setBudget(BigDecimal budget) {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 }

@@ -30,11 +30,11 @@ public class ReturnRequest extends LibraryRequest {
 
     @Override
     public Map<Book, Integer> getRequiredCopies() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return null;
     }
 
     @Override
     public BigDecimal getFee() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return null;
     }
 }

@@ -9,13 +9,12 @@ public class AcademicServicesDesk implements IDesk {
 
     @Override
     public boolean canHandle(LibraryRequest request) {
-        throw new UnsupportedOperationException("TODO: implement");
+        return false;
     }
 
     @Override
     public void handle(LibraryRequest request, InventoryManager inventory)
             throws InsufficientCopiesException, InsufficientBudgetException {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     @Override

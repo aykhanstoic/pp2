@@ -36,6 +36,6 @@ public abstract class LibraryRequest {
 
     @Override
     public String toString() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return null;
     }
 }

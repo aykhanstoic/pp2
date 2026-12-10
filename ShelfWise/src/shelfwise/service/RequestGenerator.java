@@ -21,14 +21,12 @@ public class RequestGenerator implements Runnable {
 
     @Override
     public void run() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     public void stop() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private LibraryRequest generateRandomRequest() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return null;
     }
 }

@@ -26,54 +26,42 @@ public class ConsoleUI {
     }
 
     public void start() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private void printHeader() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private void printMenu() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private int readMenuChoice() {
-        throw new UnsupportedOperationException("TODO: implement");
+        return 0;
     }
 
     private void handleViewPendingRequests() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private void handleProcessNextRequest() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private void handleViewInventoryAndBudget() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private void handleOrderNewCopies() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private void handleViewActivityLog() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private void handleLibraryStatistics() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private void handleSaveState() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private void handleLoadState() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 
     private void handleExit() {
-        throw new UnsupportedOperationException("TODO: implement");
     }
 }
