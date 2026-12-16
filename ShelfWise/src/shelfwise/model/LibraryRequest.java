@@ -34,8 +34,10 @@ public abstract class LibraryRequest {
 
     public abstract BigDecimal getFee();
 
+    public abstract String getSaveData();
+
     @Override
     public String toString() {
-        return null;
+        return "#" + requestId + " " + getType() + " " + memberName;
     }
 }

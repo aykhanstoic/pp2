@@ -2,6 +2,7 @@ package shelfwise.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -25,11 +26,35 @@ public class CourseReadingPackRequest extends LibraryRequest {
 
     @Override
     public Map<Book, Integer> getRequiredCopies() {
-        return null;
+        Map<Book, Integer> required = new HashMap<>();
+        for (Book book : books) {
+            if (required.containsKey(book)) {
+                required.put(book, required.get(book) + 1);
+            } else {
+                required.put(book, 1);
+            }
+        }
+        return required;
     }
 
     @Override
     public BigDecimal getFee() {
-        return null;
+        BigDecimal fee = BigDecimal.ZERO;
+        for (int i = 0; i < books.size(); i++) {
+            fee = fee.add(new BigDecimal("1.00"));
+        }
+        return fee;
+    }
+
+    @Override
+    public String getSaveData() {
+        String isbns = "";
+        for (int i = 0; i < books.size(); i++) {
+            if (i > 0) {
+                isbns = isbns + ",";
+            }
+            isbns = isbns + books.get(i).isbn();
+        }
+        return isbns;
     }
 }
