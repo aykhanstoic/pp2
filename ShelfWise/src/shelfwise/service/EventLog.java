@@ -1,3 +1,4 @@
+
 package shelfwise.service;
 
 import java.util.ArrayList;
@@ -8,13 +9,20 @@ public class EventLog<T> {
     private final List<T> entries = new ArrayList<>();
 
     public void add(T item) {
+        entries.add(item);
     }
 
     public List<T> last(int n) {
-        return null;
+        if (n <= 0) {
+            return new ArrayList<>();
+        }
+
+        int start = Math.max(0, entries.size() - n);
+
+        return new ArrayList<>(entries.subList(start, entries.size()));
     }
 
     public List<T> all() {
-        return null;
+        return new ArrayList<>(entries);
     }
 }
