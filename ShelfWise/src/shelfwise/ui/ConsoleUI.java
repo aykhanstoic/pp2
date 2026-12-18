@@ -10,12 +10,16 @@ import shelfwise.service.Library;
 import shelfwise.service.RequestGenerator;
 
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
 public class ConsoleUI {
+
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final Scanner scanner = new Scanner(System.in);
     private final List<Book> catalog;
@@ -30,6 +34,7 @@ public class ConsoleUI {
         this.saveLoadManager = saveLoadManager;
         this.requestGenerator = requestGenerator;
         this.generatorThread = new Thread(requestGenerator);
+        this.generatorThread.setDaemon(true);
     }
 
     public void start() {
@@ -58,6 +63,7 @@ public class ConsoleUI {
     }
 
     private void printHeader() {
+        System.out.println();
         System.out.println("======================================================");
         System.out.println(" SHELFWISE CITY LIBRARY");
         System.out.println(" Pending: " + library.pendingCount()
@@ -81,9 +87,27 @@ public class ConsoleUI {
     }
 
     private int readMenuChoice() {
-        String line = scanner.nextLine();
+        if (!scanner.hasNextLine()) {
+            return 0;
+        }
+        String line = scanner.nextLine().trim();
         try {
-            return Integer.parseInt(line.trim());
+            return Integer.parseInt(line);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private String readLine() {
+        if (!scanner.hasNextLine()) {
+            return "";
+        }
+        return scanner.nextLine().trim();
+    }
+
+    private int readNumber() {
+        try {
+            return Integer.parseInt(readLine());
         } catch (NumberFormatException e) {
             return -1;
         }
@@ -95,26 +119,37 @@ public class ConsoleUI {
             System.out.println("There are no pending requests.");
             return;
         }
+        System.out.println("Pending requests (next to be processed first):");
         for (LibraryRequest request : pending) {
-            System.out.println(request);
+            System.out.println("  " + request);
         }
     }
 
     private void handleProcessNextRequest() {
+        if (library.pendingCount() == 0) {
+            System.out.println("There are no pending requests to process.");
+            return;
+        }
         boolean success = library.processNextRequest();
         if (success) {
             System.out.println("Request processed successfully.");
         } else {
-            System.out.println("No request was processed. The queue may be empty, or the request could not be handled.");
+            System.out.println("The request could not be completed. See the activity log for the reason.");
         }
     }
 
     private void handleViewInventoryAndBudget() {
         InventoryManager inventoryManager = library.getInventoryManager();
         System.out.println("Budget: $" + inventoryManager.getBudget());
+        System.out.println("Copies in stock:");
+        for (Book book : catalog) {
+            System.out.println("  " + book.title() + ": " + inventoryManager.getCopiesOf(book));
+        }
         Map<Book, Integer> snapshot = inventoryManager.getInventorySnapshot();
         for (Map.Entry<Book, Integer> entry : snapshot.entrySet()) {
-            System.out.println(entry.getKey().title() + ": " + entry.getValue());
+            if (!catalog.contains(entry.getKey())) {
+                System.out.println("  " + entry.getKey().title() + ": " + entry.getValue());
+            }
         }
     }
 
@@ -122,32 +157,20 @@ public class ConsoleUI {
         System.out.println("Catalog:");
         for (int i = 0; i < catalog.size(); i++) {
             Book book = catalog.get(i);
-            System.out.println((i + 1) + ". " + book.title() + " - $" + book.price());
+            System.out.println("  " + (i + 1) + ". " + book.title() + " - $" + book.price());
         }
 
         System.out.print("Choose a book number: ");
-        int bookChoice;
-        try {
-            bookChoice = Integer.parseInt(scanner.nextLine().trim());
-        } catch (NumberFormatException e) {
-            System.out.println("That is not a valid number.");
-            return;
-        }
+        int bookChoice = readNumber();
         if (bookChoice < 1 || bookChoice > catalog.size()) {
-            System.out.println("There is no book with that number.");
+            System.out.println("Please enter a book number from 1 to " + catalog.size() + ".");
             return;
         }
 
         System.out.print("How many copies? ");
-        int quantity;
-        try {
-            quantity = Integer.parseInt(scanner.nextLine().trim());
-        } catch (NumberFormatException e) {
-            System.out.println("That is not a valid number.");
-            return;
-        }
-        if (quantity < 0) {
-            System.out.println("Quantity cannot be negative.");
+        int quantity = readNumber();
+        if (quantity < 1) {
+            System.out.println("Please enter a whole number of copies, at least 1.");
             return;
         }
 
@@ -166,8 +189,9 @@ public class ConsoleUI {
             System.out.println("The activity log is empty.");
             return;
         }
+        System.out.println("Last " + recent.size() + " log entries:");
         for (LogEntry entry : recent) {
-            System.out.println(entry.time() + " [" + entry.level() + "] " + entry.message());
+            System.out.println("  " + entry.time().format(TIME_FORMAT) + " [" + entry.level() + "] " + entry.message());
         }
     }
 
@@ -177,28 +201,37 @@ public class ConsoleUI {
 
     private void handleSaveState() {
         System.out.print("Enter a file name to save to: ");
-        String fileName = scanner.nextLine().trim();
+        String fileName = readLine();
+        if (fileName.isEmpty()) {
+            System.out.println("No file name entered. Nothing was saved.");
+            return;
+        }
         try {
             saveLoadManager.saveState(Path.of(fileName), library);
             System.out.println("State saved to " + fileName);
-        } catch (IOException e) {
+        } catch (IOException | InvalidPathException e) {
             System.out.println("Could not save state: " + e.getMessage());
         }
     }
 
     private void handleLoadState() {
         System.out.print("Enter a file name to load from: ");
-        String fileName = scanner.nextLine().trim();
+        String fileName = readLine();
+        if (fileName.isEmpty()) {
+            System.out.println("No file name entered. Nothing was loaded.");
+            return;
+        }
         try {
             saveLoadManager.loadState(Path.of(fileName), library);
             System.out.println("State loaded from " + fileName);
-        } catch (IOException e) {
+        } catch (IOException | InvalidPathException e) {
             System.out.println("Could not load state: " + e.getMessage());
         }
     }
 
     private void handleExit() {
         requestGenerator.stop();
+        generatorThread.interrupt();
         System.out.println("Goodbye!");
     }
 }

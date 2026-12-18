@@ -16,6 +16,7 @@ import shelfwise.ui.ConsoleUI;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -50,7 +51,8 @@ public class Main {
         if (args.length > 0) {
             try {
                 saveLoadManager.loadState(Path.of(args[0]), library);
-            } catch (IOException e) {
+                System.out.println("Loaded state from " + args[0]);
+            } catch (IOException | InvalidPathException e) {
                 System.out.println("Could not load " + args[0] + ": " + e.getMessage());
             }
         }

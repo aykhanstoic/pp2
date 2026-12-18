@@ -39,4 +39,9 @@ public class BorrowRequest extends LibraryRequest {
     public String getSaveData() {
         return book.isbn();
     }
+
+    @Override
+    public String toString() {
+        return super.toString() + " - \"" + book.title() + "\"";
+    }
 }

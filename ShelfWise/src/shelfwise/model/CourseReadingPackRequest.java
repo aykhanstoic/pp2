@@ -2,6 +2,7 @@ package shelfwise.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,11 +13,11 @@ public class CourseReadingPackRequest extends LibraryRequest {
 
     public CourseReadingPackRequest(String requestId, String memberName, LocalDateTime creationTime, List<Book> books) {
         super(requestId, memberName, creationTime);
-        this.books = books;
+        this.books = new ArrayList<>(books);
     }
 
     public List<Book> getBooks() {
-        return books;
+        return new ArrayList<>(books);
     }
 
     @Override
@@ -56,5 +57,17 @@ public class CourseReadingPackRequest extends LibraryRequest {
             isbns = isbns + books.get(i).isbn();
         }
         return isbns;
+    }
+
+    @Override
+    public String toString() {
+        String titles = "";
+        for (int i = 0; i < books.size(); i++) {
+            if (i > 0) {
+                titles = titles + ", ";
+            }
+            titles = titles + "\"" + books.get(i).title() + "\"";
+        }
+        return super.toString() + " - " + titles;
     }
 }

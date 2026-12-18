@@ -31,13 +31,13 @@ public class SaveLoadManager {
         List<LibraryRequest> pending = library.listPendingRequests();
 
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(file.toFile()))) {
-            writer.write("BUDGET;" + inventoryManager.getBudget());
+            writer.write("BUDGET;" + inventoryManager.getBudget().toPlainString());
             writer.newLine();
 
             for (Map.Entry<Book, Integer> entry : copies.entrySet()) {
                 Book book = entry.getKey();
                 writer.write("BOOK;" + book.isbn() + ";" + book.title() + ";" + book.author() + ";"
-                        + book.genre() + ";" + book.price() + ";" + entry.getValue());
+                        + book.genre() + ";" + book.price().toPlainString() + ";" + entry.getValue());
                 writer.newLine();
             }
 
@@ -51,69 +51,131 @@ public class SaveLoadManager {
     }
 
     public void loadState(Path file, Library library) throws IOException {
-        InventoryManager inventoryManager = library.getInventoryManager();
+        BigDecimal budget = null;
+        Map<Book, Integer> loadedCopies = new HashMap<>();
         Map<String, Book> booksByIsbn = new HashMap<>();
         List<LibraryRequest> loadedRequests = new ArrayList<>();
-        BigDecimal budget = null;
 
         try (BufferedReader reader = new BufferedReader(new FileReader(file.toFile()))) {
+            int lineNumber = 1;
             String line = reader.readLine();
             while (line != null) {
-                if (!line.isEmpty()) {
-                    String[] parts = line.split(";");
-                    if (parts[0].equals("BUDGET")) {
-                        budget = new BigDecimal(parts[1]);
-                    } else if (parts[0].equals("BOOK")) {
-                        Book book = new Book(parts[1], parts[2], parts[3], Genre.valueOf(parts[4]), new BigDecimal(parts[5]));
-                        booksByIsbn.put(book.isbn(), book);
-                        inventoryManager.setCopies(book, Integer.parseInt(parts[6]));
-                    } else if (parts[0].equals("REQUEST")) {
-                        LibraryRequest request = parseRequest(parts, booksByIsbn);
-                        if (request != null) {
-                            loadedRequests.add(request);
+                if (!line.trim().isEmpty()) {
+                    try {
+                        String[] parts = line.split(";");
+                        String lineType = parts.length > 0 ? parts[0] : "";
+                        if (lineType.equals("BUDGET")) {
+                            budget = parseBudget(parts);
+                        } else if (lineType.equals("BOOK")) {
+                            Book book = parseBook(parts);
+                            booksByIsbn.put(book.isbn(), book);
+                            loadedCopies.put(book, parseCopies(parts));
+                        } else if (lineType.equals("REQUEST")) {
+                            loadedRequests.add(parseRequest(parts, booksByIsbn));
+                        } else {
+                            throw new IllegalArgumentException("unknown line type \"" + lineType + "\"");
                         }
+                    } catch (RuntimeException e) {
+                        throw new IOException("the file is broken at line " + lineNumber + ": " + e.getMessage());
                     }
                 }
                 line = reader.readLine();
+                lineNumber++;
             }
-        } catch (RuntimeException e) {
-            throw new IOException("Corrupted save file: " + e.getMessage(), e);
         }
 
-        if (budget != null) {
-            inventoryManager.setBudget(budget);
+        if (budget == null) {
+            throw new IOException("the file has no BUDGET line");
+        }
+
+        InventoryManager inventoryManager = library.getInventoryManager();
+        inventoryManager.setBudget(budget);
+        for (Map.Entry<Book, Integer> entry : loadedCopies.entrySet()) {
+            inventoryManager.setCopies(entry.getKey(), entry.getValue());
         }
         library.replacePendingRequests(loadedRequests);
     }
 
+    private BigDecimal parseBudget(String[] parts) {
+        checkFieldCount(parts, 2);
+        BigDecimal budget = new BigDecimal(parts[1]);
+        if (budget.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("the budget cannot be negative");
+        }
+        return budget;
+    }
+
+    private Book parseBook(String[] parts) {
+        checkFieldCount(parts, 7);
+        BigDecimal price = new BigDecimal(parts[5]);
+        if (price.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("a book price cannot be negative");
+        }
+        return new Book(parts[1], parts[2], parts[3], parseGenre(parts[4]), price);
+    }
+
+    private Genre parseGenre(String text) {
+        for (Genre genre : Genre.values()) {
+            if (genre.name().equals(text)) {
+                return genre;
+            }
+        }
+        throw new IllegalArgumentException("unknown genre \"" + text + "\"");
+    }
+
+    private int parseCopies(String[] parts) {
+        int copies = Integer.parseInt(parts[6]);
+        if (copies < 0) {
+            throw new IllegalArgumentException("the number of copies cannot be negative");
+        }
+        return copies;
+    }
+
     private LibraryRequest parseRequest(String[] parts, Map<String, Book> booksByIsbn) {
-        String type = parts[1];
+        String type = parts.length > 1 ? parts[1] : "";
+        if (type.equals("RETURN")) {
+            checkFieldCount(parts, 7);
+        } else {
+            checkFieldCount(parts, 6);
+        }
+
         String requestId = parts[2];
         String memberName = parts[3];
         LocalDateTime creationTime = LocalDateTime.parse(parts[4]);
 
-        switch (type) {
-            case "BORROW" -> {
-                return new BorrowRequest(requestId, memberName, creationTime, booksByIsbn.get(parts[5]));
+        if (type.equals("BORROW")) {
+            return new BorrowRequest(requestId, memberName, creationTime, findBook(parts[5], booksByIsbn));
+        } else if (type.equals("RETURN")) {
+            int daysLate = Integer.parseInt(parts[6]);
+            if (daysLate < 0) {
+                throw new IllegalArgumentException("days late cannot be negative");
             }
-            case "RETURN" -> {
-                return new ReturnRequest(requestId, memberName, creationTime, booksByIsbn.get(parts[5]),
-                        Integer.parseInt(parts[6]));
+            return new ReturnRequest(requestId, memberName, creationTime, findBook(parts[5], booksByIsbn), daysLate);
+        } else if (type.equals("RESERVATION")) {
+            return new ReservationRequest(requestId, memberName, creationTime, findBook(parts[5], booksByIsbn));
+        } else if (type.equals("READING_PACK")) {
+            List<Book> books = new ArrayList<>();
+            String[] isbns = parts[5].split(",");
+            for (String isbn : isbns) {
+                books.add(findBook(isbn, booksByIsbn));
             }
-            case "RESERVATION" -> {
-                return new ReservationRequest(requestId, memberName, creationTime, booksByIsbn.get(parts[5]));
-            }
-            case "READING_PACK" -> {
-                List<Book> books = new ArrayList<>();
-                String[] isbns = parts[5].split(",");
-                for (String isbn : isbns) {
-                    books.add(booksByIsbn.get(isbn));
-                }
-                return new CourseReadingPackRequest(requestId, memberName, creationTime, books);
-            }
-            default -> {
-                return null;
-            }
+            return new CourseReadingPackRequest(requestId, memberName, creationTime, books);
+        } else {
+            throw new IllegalArgumentException("unknown request type \"" + type + "\"");
+        }
+    }
+
+    private Book findBook(String isbn, Map<String, Book> booksByIsbn) {
+        Book book = booksByIsbn.get(isbn);
+        if (book == null) {
+            throw new IllegalArgumentException("no BOOK line before this one has ISBN " + isbn);
+        }
+        return book;
+    }
+
+    private void checkFieldCount(String[] parts, int expected) {
+        if (parts.length != expected) {
+            throw new IllegalArgumentException("expected " + expected + " fields separated by ';' but found " + parts.length);
         }
     }
 }

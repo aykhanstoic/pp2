@@ -35,6 +35,13 @@ public class ReturnRequest extends LibraryRequest {
     }
 
     @Override
+    public Map<Book, Integer> getReturnedCopies() {
+        Map<Book, Integer> returned = new HashMap<>();
+        returned.put(book, 1);
+        return returned;
+    }
+
+    @Override
     public BigDecimal getFee() {
         return new BigDecimal("0.50").multiply(BigDecimal.valueOf(daysLate));
     }
@@ -42,5 +49,10 @@ public class ReturnRequest extends LibraryRequest {
     @Override
     public String getSaveData() {
         return book.isbn() + ";" + daysLate;
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + " - \"" + book.title() + "\", " + daysLate + " day(s) late";
     }
 }
