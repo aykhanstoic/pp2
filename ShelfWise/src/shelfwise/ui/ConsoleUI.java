@@ -143,12 +143,12 @@ public class ConsoleUI {
         System.out.println("Budget: $" + inventoryManager.getBudget());
         System.out.println("Copies in stock:");
         for (Book book : catalog) {
-            System.out.println("  " + book.title() + ": " + inventoryManager.getCopiesOf(book));
+            System.out.println("  " + book.getTitle() + ": " + inventoryManager.getCopiesOf(book));
         }
         Map<Book, Integer> snapshot = inventoryManager.getInventorySnapshot();
         for (Map.Entry<Book, Integer> entry : snapshot.entrySet()) {
             if (!catalog.contains(entry.getKey())) {
-                System.out.println("  " + entry.getKey().title() + ": " + entry.getValue());
+                System.out.println("  " + entry.getKey().getTitle() + ": " + entry.getValue());
             }
         }
     }
@@ -157,7 +157,7 @@ public class ConsoleUI {
         System.out.println("Catalog:");
         for (int i = 0; i < catalog.size(); i++) {
             Book book = catalog.get(i);
-            System.out.println("  " + (i + 1) + ". " + book.title() + " - $" + book.price());
+            System.out.println("  " + (i + 1) + ". " + book.getTitle() + " - $" + book.getPrice());
         }
 
         System.out.print("Choose a book number: ");
@@ -177,7 +177,7 @@ public class ConsoleUI {
         Book chosenBook = catalog.get(bookChoice - 1);
         try {
             library.orderCopies(chosenBook, quantity);
-            System.out.println("Ordered " + quantity + " copies of \"" + chosenBook.title() + "\".");
+            System.out.println("Ordered " + quantity + " copies of \"" + chosenBook.getTitle() + "\".");
         } catch (InsufficientBudgetException e) {
             System.out.println("Could not order copies: " + e.getMessage());
         }
@@ -191,7 +191,7 @@ public class ConsoleUI {
         }
         System.out.println("Last " + recent.size() + " log entries:");
         for (LogEntry entry : recent) {
-            System.out.println("  " + entry.time().format(TIME_FORMAT) + " [" + entry.level() + "] " + entry.message());
+            System.out.println("  " + entry.getTime().format(TIME_FORMAT) + " [" + entry.getLevel() + "] " + entry.getMessage());
         }
     }
 
@@ -209,7 +209,9 @@ public class ConsoleUI {
         try {
             saveLoadManager.saveState(Path.of(fileName), library);
             System.out.println("State saved to " + fileName);
-        } catch (IOException | InvalidPathException e) {
+        } catch (IOException e) {
+            System.out.println("Could not save state: " + e.getMessage());
+        } catch (InvalidPathException e) {
             System.out.println("Could not save state: " + e.getMessage());
         }
     }
@@ -224,14 +226,15 @@ public class ConsoleUI {
         try {
             saveLoadManager.loadState(Path.of(fileName), library);
             System.out.println("State loaded from " + fileName);
-        } catch (IOException | InvalidPathException e) {
+        } catch (IOException e) {
+            System.out.println("Could not load state: " + e.getMessage());
+        } catch (InvalidPathException e) {
             System.out.println("Could not load state: " + e.getMessage());
         }
     }
 
     private void handleExit() {
         requestGenerator.stop();
-        generatorThread.interrupt();
         System.out.println("Goodbye!");
     }
 }

@@ -37,11 +37,11 @@ public class ReservationRequest extends LibraryRequest {
 
     @Override
     public String getSaveData() {
-        return book.isbn();
+        return book.getIsbn();
     }
 
     @Override
     public String toString() {
-        return super.toString() + " - \"" + book.title() + "\"";
+        return super.toString() + " - \"" + book.getTitle() + "\"";
     }
 }

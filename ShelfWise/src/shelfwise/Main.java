@@ -19,7 +19,6 @@ import java.math.BigDecimal;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +42,12 @@ public class Main {
         EventLog<LogEntry> activityLog = new EventLog<>();
         Library library = new Library(desks, inventoryManager, activityLog);
 
-        List<String> memberNames = Arrays.asList("Aysel M.", "Nigar A.", "Murad K.", "Leyla H.", "Tural S.");
+        List<String> memberNames = new ArrayList<>();
+        memberNames.add("Aysel M.");
+        memberNames.add("Nigar A.");
+        memberNames.add("Murad K.");
+        memberNames.add("Leyla H.");
+        memberNames.add("Tural S.");
         RequestGenerator requestGenerator = new RequestGenerator(library, catalog, memberNames);
 
         SaveLoadManager saveLoadManager = new SaveLoadManager();
@@ -52,7 +56,9 @@ public class Main {
             try {
                 saveLoadManager.loadState(Path.of(args[0]), library);
                 System.out.println("Loaded state from " + args[0]);
-            } catch (IOException | InvalidPathException e) {
+            } catch (IOException e) {
+                System.out.println("Could not load " + args[0] + ": " + e.getMessage());
+            } catch (InvalidPathException e) {
                 System.out.println("Could not load " + args[0] + ": " + e.getMessage());
             }
         }

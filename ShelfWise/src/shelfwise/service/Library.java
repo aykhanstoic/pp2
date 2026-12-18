@@ -13,7 +13,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -79,7 +78,10 @@ public class Library {
 
         try {
             desk.handle(request, inventoryManager);
-        } catch (InsufficientCopiesException | InsufficientBudgetException e) {
+        } catch (InsufficientCopiesException e) {
+            recordFailure(request, "Failed at " + desk.getDeskName() + ": " + request + " - " + e.getMessage());
+            return false;
+        } catch (InsufficientBudgetException e) {
             recordFailure(request, "Failed at " + desk.getDeskName() + ": " + request + " - " + e.getMessage());
             return false;
         }
@@ -136,24 +138,21 @@ public class Library {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<RequestType, Long> perType = processed.stream()
-                .collect(Collectors.groupingBy(
-                        LibraryRequest::getType,
-                        () -> new EnumMap<>(RequestType.class),
-                        Collectors.counting()));
+                .collect(Collectors.groupingBy(LibraryRequest::getType, Collectors.counting()));
 
         String mostRequested = Stream.concat(processed.stream(), failed.stream())
                 .flatMap(r -> r.getRequiredCopies().keySet().stream())
                 .collect(Collectors.groupingBy(b -> b, Collectors.counting()))
                 .entrySet().stream()
                 .max(Map.Entry.comparingByValue())
-                .map(e -> e.getKey().title() + " (" + e.getValue() + " requests)")
+                .map(e -> e.getKey().getTitle() + " (" + e.getValue() + " requests)")
                 .orElse("none yet");
 
         List<String> lowStock = inventoryManager.getInventorySnapshot().entrySet().stream()
                 .filter(e -> e.getValue() < 2)
                 .map(Map.Entry::getKey)
-                .sorted(Comparator.comparing(Book::title))
-                .map(Book::title)
+                .sorted(Comparator.comparing(Book::getTitle))
+                .map(Book::getTitle)
                 .collect(Collectors.toList());
 
         StringBuilder sb = new StringBuilder();
@@ -161,9 +160,18 @@ public class Library {
         sb.append("Processed requests:  ").append(processed.size()).append('\n');
         sb.append("Failed requests:     ").append(failed.size()).append('\n');
         sb.append("Total income:        $").append(income).append('\n');
-        sb.append("Processed by type:   ").append(perType.isEmpty() ? "none yet" : perType).append('\n');
+        String typeText = "none yet";
+        if (!perType.isEmpty()) {
+            typeText = perType.toString();
+        }
+        String lowStockText = "none";
+        if (!lowStock.isEmpty()) {
+            lowStockText = String.join(", ", lowStock);
+        }
+
+        sb.append("Processed by type:   ").append(typeText).append('\n');
         sb.append("Most requested book: ").append(mostRequested).append('\n');
-        sb.append("Low stock (<2):      ").append(lowStock.isEmpty() ? "none" : String.join(", ", lowStock)).append('\n');
+        sb.append("Low stock (<2):      ").append(lowStockText).append('\n');
         return sb.toString();
     }
 }

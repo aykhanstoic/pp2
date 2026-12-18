@@ -18,7 +18,11 @@ public class EventLog<T> {
 
         int start = Math.max(0, entries.size() - n);
 
-        return new ArrayList<>(entries.subList(start, entries.size()));
+        List<T> result = new ArrayList<>();
+        for (int i = start; i < entries.size(); i++) {
+            result.add(entries.get(i));
+        }
+        return result;
     }
 
     public synchronized List<T> all() {

@@ -48,11 +48,11 @@ public class ReturnRequest extends LibraryRequest {
 
     @Override
     public String getSaveData() {
-        return book.isbn() + ";" + daysLate;
+        return book.getIsbn() + ";" + daysLate;
     }
 
     @Override
     public String toString() {
-        return super.toString() + " - \"" + book.title() + "\", " + daysLate + " day(s) late";
+        return super.toString() + " - \"" + book.getTitle() + "\", " + daysLate + " day(s) late";
     }
 }

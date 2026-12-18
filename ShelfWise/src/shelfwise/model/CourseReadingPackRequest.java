@@ -54,7 +54,7 @@ public class CourseReadingPackRequest extends LibraryRequest {
             if (i > 0) {
                 isbns = isbns + ",";
             }
-            isbns = isbns + books.get(i).isbn();
+            isbns = isbns + books.get(i).getIsbn();
         }
         return isbns;
     }
@@ -66,7 +66,7 @@ public class CourseReadingPackRequest extends LibraryRequest {
             if (i > 0) {
                 titles = titles + ", ";
             }
-            titles = titles + "\"" + books.get(i).title() + "\"";
+            titles = titles + "\"" + books.get(i).getTitle() + "\"";
         }
         return super.toString() + " - " + titles;
     }

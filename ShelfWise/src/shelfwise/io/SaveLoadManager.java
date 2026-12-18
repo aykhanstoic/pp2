@@ -30,14 +30,15 @@ public class SaveLoadManager {
         Map<Book, Integer> copies = inventoryManager.getInventorySnapshot();
         List<LibraryRequest> pending = library.listPendingRequests();
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(file.toFile()))) {
+        BufferedWriter writer = new BufferedWriter(new FileWriter(file.toFile()));
+        try {
             writer.write("BUDGET;" + inventoryManager.getBudget().toPlainString());
             writer.newLine();
 
             for (Map.Entry<Book, Integer> entry : copies.entrySet()) {
                 Book book = entry.getKey();
-                writer.write("BOOK;" + book.isbn() + ";" + book.title() + ";" + book.author() + ";"
-                        + book.genre() + ";" + book.price().toPlainString() + ";" + entry.getValue());
+                writer.write("BOOK;" + book.getIsbn() + ";" + book.getTitle() + ";" + book.getAuthor() + ";"
+                        + book.getGenre() + ";" + book.getPrice().toPlainString() + ";" + entry.getValue());
                 writer.newLine();
             }
 
@@ -47,6 +48,8 @@ public class SaveLoadManager {
                         + request.getSaveData());
                 writer.newLine();
             }
+        } finally {
+            writer.close();
         }
     }
 
@@ -56,19 +59,23 @@ public class SaveLoadManager {
         Map<String, Book> booksByIsbn = new HashMap<>();
         List<LibraryRequest> loadedRequests = new ArrayList<>();
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(file.toFile()))) {
+        BufferedReader reader = new BufferedReader(new FileReader(file.toFile()));
+        try {
             int lineNumber = 1;
             String line = reader.readLine();
             while (line != null) {
                 if (!line.trim().isEmpty()) {
                     try {
                         String[] parts = line.split(";");
-                        String lineType = parts.length > 0 ? parts[0] : "";
+                        String lineType = "";
+                        if (parts.length > 0) {
+                            lineType = parts[0];
+                        }
                         if (lineType.equals("BUDGET")) {
                             budget = parseBudget(parts);
                         } else if (lineType.equals("BOOK")) {
                             Book book = parseBook(parts);
-                            booksByIsbn.put(book.isbn(), book);
+                            booksByIsbn.put(book.getIsbn(), book);
                             loadedCopies.put(book, parseCopies(parts));
                         } else if (lineType.equals("REQUEST")) {
                             loadedRequests.add(parseRequest(parts, booksByIsbn));
@@ -82,6 +89,8 @@ public class SaveLoadManager {
                 line = reader.readLine();
                 lineNumber++;
             }
+        } finally {
+            reader.close();
         }
 
         if (budget == null) {
@@ -132,7 +141,10 @@ public class SaveLoadManager {
     }
 
     private LibraryRequest parseRequest(String[] parts, Map<String, Book> booksByIsbn) {
-        String type = parts.length > 1 ? parts[1] : "";
+        String type = "";
+        if (parts.length > 1) {
+            type = parts[1];
+        }
         if (type.equals("RETURN")) {
             checkFieldCount(parts, 7);
         } else {

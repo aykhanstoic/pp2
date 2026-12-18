@@ -4,7 +4,6 @@ import shelfwise.exception.InsufficientBudgetException;
 import shelfwise.model.Book;
 
 import java.math.BigDecimal;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -56,7 +55,7 @@ public class InventoryManager {
             throw new IllegalArgumentException("Quantity must be positive.");
         }
 
-        BigDecimal cost = book.price().multiply(BigDecimal.valueOf(quantity));
+        BigDecimal cost = book.getPrice().multiply(BigDecimal.valueOf(quantity));
 
         if (budget.compareTo(cost) < 0) {
             throw new InsufficientBudgetException("Insufficient budget to order copies.");
@@ -79,7 +78,7 @@ public class InventoryManager {
     }
 
     public Map<Book, Integer> getInventorySnapshot() {
-        return Collections.unmodifiableMap(new HashMap<>(copies));
+        return new HashMap<>(copies);
     }
 
     public int getCopiesOf(Book book) {
